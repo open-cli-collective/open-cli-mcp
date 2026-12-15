@@ -160,12 +160,24 @@ class TestProfileRequired:
                 assert "profile" in tool.inputSchema.get("required", []), tool.name
 
     @patch("server.run_cli", return_value=MOCK_RESULT)
-    def test_query_cannot_replace_the_profile(self, mock_run):
-        from server import drive_search, gmail_search, slack_search_messages
+    def test_free_text_cannot_replace_the_profile(self, mock_run):
+        """Covers every wrapper that takes a profile, including ones added later."""
+        from server import mcp
 
-        for search in (drive_search, gmail_search, slack_search_messages):
-            search("--profile=other", profile="work")
-            assert _get_cmd(mock_run)[-2:] == ["--", "--profile=other"], search.__name__
+        for tool in asyncio.run(mcp.list_tools()):
+            required = tool.inputSchema.get("required", [])
+            if "profile" not in required:
+                continue
+            texts = [
+                name for name in required
+                if name != "profile" and tool.inputSchema["properties"][name].get("type") == "string"
+            ]
+            args = {name: "--profile=other" for name in texts}
+            asyncio.run(mcp.call_tool(tool.name, {**args, "profile": "work"}))
+            cmd = _get_cmd(mock_run)
+            assert cmd.count("--profile=other") == len(texts), tool.name
+            if texts:
+                assert "--profile=other" not in cmd[:cmd.index("--")], tool.name
 
 
 class TestGranolaPassthrough:
