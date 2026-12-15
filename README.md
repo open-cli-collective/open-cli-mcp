@@ -86,11 +86,13 @@ Once configured, the MCP server exposes these tools:
 ### Convenience Wrappers
 
 - `jira_get_issue(issue_key)` - Get a Jira issue by key
-- `slack_search_messages(query, count?)` - Search Slack messages
+- `slack_search_messages(query, profile, count?)` - Search Slack messages
 - `confluence_search(query, limit?)` - Search Confluence pages
-- `gmail_search(query, limit?)` - Search Gmail messages
-- `calendar_today()` - Get today's calendar events
-- `drive_search(query, limit?)` - Search Google Drive files
+- `gmail_search(query, profile, limit?)` - Search Gmail messages
+- `calendar_today(profile)` - Get today's calendar events
+- `drive_search(query, profile, limit?)` - Search Google Drive files
+
+`slck` and `gro` have no default account: every command that touches one names its profile. The wrappers take it as a required `profile` argument, and `slack_cli` and `google_cli` take `--profile <name>` in `args`. `slack_cli("profiles list")` and `google_cli("profiles list")` print the names. The server has no setting that picks a profile, so a call never acts on an account its caller did not name.
 
 ### Tool Management
 
@@ -108,20 +110,21 @@ cli_help("jtk")
 # Get a Jira issue
 jira_get_issue("PROJ-1234")
 
-# Search Slack
-slack_search_messages("deployment failed", count=10)
+# List the Slack profiles, then search one
+slack_cli("profiles list")
+slack_search_messages("deployment failed", profile="work", count=10)
 
 # Search Confluence
 confluence_search("API documentation", limit=5)
 
 # Search Gmail
-gmail_search("from:boss@company.com", limit=10)
+gmail_search("from:boss@company.com", profile="work", limit=10)
 
 # Get today's calendar
-calendar_today()
+calendar_today(profile="work")
 
 # Search Google Drive
-drive_search("quarterly report", limit=5)
+drive_search("quarterly report", profile="work", limit=5)
 
 # Check tool versions
 list_tools_status()

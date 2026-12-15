@@ -208,17 +208,21 @@ def slack_cli(args: str) -> str:
     """
     Run any slck (Slack) command. Full access to Slack functionality.
 
-    args: Space-separated arguments (e.g., "messages history general --limit 50")
+    args: Space-separated arguments (e.g., "--profile work messages history general --limit 50")
+
+    Every command that touches an account needs --profile <name>; slck has no
+    default. "profiles list" prints the names and needs no profile.
 
     Common commands:
-    - channels list [--limit N]
-    - channels get <name-or-id>
-    - messages history <channel> --limit N
-    - messages send <channel> "Message"
-    - search messages "query" [--count N]
-    - users list
-    - users get <user-id>
-    - workspace info
+    - profiles list
+    - --profile <name> channels list [--limit N]
+    - --profile <name> channels get <name-or-id>
+    - --profile <name> messages history <channel> --limit N
+    - --profile <name> messages send <channel> "Message"
+    - --profile <name> search messages "query" [--count N]
+    - --profile <name> users list
+    - --profile <name> users get <user-id>
+    - --profile <name> workspace info
 
     Use cli_help("slck") to discover all available commands.
     """
@@ -284,32 +288,35 @@ def google_cli(args: str) -> str:
     """
     Run any gro (google-readonly) command. Read-only access to Google services.
 
-    args: Space-separated arguments
+    args: Space-separated arguments (e.g., "--profile work calendar today")
+
+    Every command that touches an account needs --profile <name>; gro has no
+    default. "profiles list" prints the names and needs no profile.
 
     Gmail commands:
-    - mail search "from:someone@example.com"
-    - mail read <message-id>
-    - mail thread <message-id>
-    - mail labels
+    - --profile <name> mail search "from:someone@example.com"
+    - --profile <name> mail read <message-id>
+    - --profile <name> mail thread <message-id>
+    - --profile <name> mail labels
 
     Calendar commands:
-    - calendar list
-    - calendar events --calendar <id>
-    - calendar today
-    - calendar week
+    - --profile <name> calendar list
+    - --profile <name> calendar events --calendar <id>
+    - --profile <name> calendar today
+    - --profile <name> calendar week
 
     Contacts commands:
-    - contacts list
-    - contacts search "name"
-    - contacts get <id>
-    - contacts groups
+    - --profile <name> contacts list
+    - --profile <name> contacts search "name"
+    - --profile <name> contacts get <id>
+    - --profile <name> contacts groups
 
     Drive commands:
-    - drive list [--folder <id>]
-    - drive search "query"
-    - drive get <file-id>
-    - drive download <file-id> --output <path>
-    - drive tree [--folder <id>]
+    - --profile <name> drive list [--folder <id>]
+    - --profile <name> drive search "query"
+    - --profile <name> drive get <file-id>
+    - --profile <name> drive download <file-id> --output <path>
+    - --profile <name> drive tree [--folder <id>]
 
     Use cli_help("gro") to discover all available commands.
     """
@@ -393,9 +400,14 @@ def jira_get_issue(issue_key: str) -> str:
 
 
 @mcp.tool()
-def slack_search_messages(query: str, count: int = 20) -> str:
-    """Search Slack messages."""
-    return _run_argv("slck", ["search", "messages", query, "--count", str(count)])
+def slack_search_messages(query: str, profile: str, count: int = 20) -> str:
+    """
+    Search Slack messages.
+
+    profile: The slck profile (account) to search; there is no default.
+             slack_cli("profiles list") prints the names.
+    """
+    return _run_argv("slck", ["--profile", profile, "search", "messages", query, "--count", str(count)])
 
 
 @mcp.tool()
@@ -405,21 +417,36 @@ def confluence_search(query: str, limit: int = 25) -> str:
 
 
 @mcp.tool()
-def gmail_search(query: str, limit: int = 20) -> str:
-    """Search Gmail messages."""
-    return _run_argv("gro", ["mail", "search", query, "--max", str(limit)])
+def gmail_search(query: str, profile: str, limit: int = 20) -> str:
+    """
+    Search Gmail messages.
+
+    profile: The gro profile (account) to read; there is no default.
+             google_cli("profiles list") prints the names.
+    """
+    return _run_argv("gro", ["--profile", profile, "mail", "search", query, "--max", str(limit)])
 
 
 @mcp.tool()
-def calendar_today() -> str:
-    """Get today's calendar events."""
-    return _run_argv("gro", ["calendar", "today"])
+def calendar_today(profile: str) -> str:
+    """
+    Get today's calendar events.
+
+    profile: The gro profile (account) to read; there is no default.
+             google_cli("profiles list") prints the names.
+    """
+    return _run_argv("gro", ["--profile", profile, "calendar", "today"])
 
 
 @mcp.tool()
-def drive_search(query: str, limit: int = 20) -> str:
-    """Search Google Drive files."""
-    return _run_argv("gro", ["drive", "search", query, "--max", str(limit)])
+def drive_search(query: str, profile: str, limit: int = 20) -> str:
+    """
+    Search Google Drive files.
+
+    profile: The gro profile (account) to read; there is no default.
+             google_cli("profiles list") prints the names.
+    """
+    return _run_argv("gro", ["--profile", profile, "drive", "search", query, "--max", str(limit)])
 
 
 # =============================================================================

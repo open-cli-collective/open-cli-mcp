@@ -1,5 +1,9 @@
+import asyncio
 import json
 from unittest.mock import patch
+
+import pytest
+from mcp.server.fastmcp.exceptions import ToolError
 
 MOCK_RESULT = {
     "success": True,
@@ -80,8 +84,10 @@ class TestConvenienceWrappers:
     def test_slack_search(self, mock_run):
         from server import slack_search_messages
 
-        slack_search_messages("multi word query", count=5)
-        assert _get_cmd(mock_run) == ["slck", "search", "messages", "multi word query", "--count", "5"]
+        slack_search_messages("multi word query", profile="work", count=5)
+        assert _get_cmd(mock_run) == [
+            "slck", "--profile", "work", "search", "messages", "multi word query", "--count", "5",
+        ]
 
     @patch("server.run_cli", return_value=MOCK_RESULT)
     def test_confluence_search(self, mock_run):
@@ -94,31 +100,51 @@ class TestConvenienceWrappers:
     def test_gmail_search(self, mock_run):
         from server import gmail_search
 
-        gmail_search("from:someone@example.com subject:hello", limit=7)
+        gmail_search("from:someone@example.com subject:hello", profile="work", limit=7)
         assert _get_cmd(mock_run) == [
-            "gro", "mail", "search", "from:someone@example.com subject:hello", "--max", "7",
+            "gro", "--profile", "work", "mail", "search", "from:someone@example.com subject:hello", "--max", "7",
         ]
 
     @patch("server.run_cli", return_value=MOCK_RESULT)
     def test_calendar_today(self, mock_run):
         from server import calendar_today
 
-        calendar_today()
-        assert _get_cmd(mock_run) == ["gro", "calendar", "today"]
+        calendar_today(profile="work")
+        assert _get_cmd(mock_run) == ["gro", "--profile", "work", "calendar", "today"]
 
     @patch("server.run_cli", return_value=MOCK_RESULT)
     def test_drive_search(self, mock_run):
         from server import drive_search
 
-        drive_search("quarterly report 2026", limit=2)
-        assert _get_cmd(mock_run) == ["gro", "drive", "search", "quarterly report 2026", "--max", "2"]
+        drive_search("quarterly report 2026", profile="work", limit=2)
+        assert _get_cmd(mock_run) == [
+            "gro", "--profile", "work", "drive", "search", "quarterly report 2026", "--max", "2",
+        ]
 
     @patch("server.run_cli", return_value=MOCK_RESULT)
     def test_query_with_quotes_stays_one_token(self, mock_run):
         from server import gmail_search
 
-        gmail_search('"exact phrase" newer_than:1d')
+        gmail_search('"exact phrase" newer_than:1d', profile="work")
         assert '"exact phrase" newer_than:1d' in _get_cmd(mock_run)
+
+
+class TestProfileRequired:
+    """slck and gro have no default account, so the wrappers must not supply one."""
+
+    @patch("server.run_cli", return_value=MOCK_RESULT)
+    def test_call_without_profile_runs_nothing(self, mock_run):
+        from server import mcp
+
+        for tool, args in (
+            ("slack_search_messages", {"query": "q"}),
+            ("gmail_search", {"query": "q"}),
+            ("calendar_today", {}),
+            ("drive_search", {"query": "q"}),
+        ):
+            with pytest.raises(ToolError, match="profile"):
+                asyncio.run(mcp.call_tool(tool, args))
+        mock_run.assert_not_called()
 
 
 class TestGranolaPassthrough:
