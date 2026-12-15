@@ -26,6 +26,8 @@ When adding new tools:
 3. Optionally add convenience wrappers for common operations
 4. Update README with the new tool
 
+When a CLI requires `--profile`, give each of its wrappers a required `profile` argument. Do not add a default or a server setting that picks one: those CLIs have no default so that a call cannot act on the wrong account. Put free text such as a query after `--`: the last `--profile` wins, so a query of `--profile=other` would otherwise switch accounts.
+
 ## Testing
 
 Run the server directly to test:
