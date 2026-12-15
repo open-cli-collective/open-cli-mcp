@@ -388,7 +388,11 @@ def granola(args: str) -> str:
 
 
 def _run_argv(cli: str, argv: list[str]) -> str:
-    """Run a CLI with an argument list built by a wrapper, so values are never re-parsed."""
+    """Run a CLI with an argument list built by a wrapper, so values are never re-parsed.
+
+    A wrapper for a CLI that takes --profile puts free text after "--". The last
+    --profile wins, so a query of "--profile=other" would otherwise switch accounts.
+    """
     result = run_cli([CLI_CONFIG[cli]["path"]] + argv)
     return json.dumps(result, indent=2)
 
@@ -407,7 +411,7 @@ def slack_search_messages(query: str, profile: str, count: int = 20) -> str:
     profile: The slck profile (account) to search; there is no default.
              slack_cli("profiles list") prints the names.
     """
-    return _run_argv("slck", ["--profile", profile, "search", "messages", query, "--count", str(count)])
+    return _run_argv("slck", ["--profile", profile, "search", "messages", "--count", str(count), "--", query])
 
 
 @mcp.tool()
@@ -424,7 +428,7 @@ def gmail_search(query: str, profile: str, limit: int = 20) -> str:
     profile: The gro profile (account) to read; there is no default.
              google_cli("profiles list") prints the names.
     """
-    return _run_argv("gro", ["--profile", profile, "mail", "search", query, "--max", str(limit)])
+    return _run_argv("gro", ["--profile", profile, "mail", "search", "--max", str(limit), "--", query])
 
 
 @mcp.tool()
@@ -446,7 +450,7 @@ def drive_search(query: str, profile: str, limit: int = 20) -> str:
     profile: The gro profile (account) to read; there is no default.
              google_cli("profiles list") prints the names.
     """
-    return _run_argv("gro", ["--profile", profile, "drive", "search", query, "--max", str(limit)])
+    return _run_argv("gro", ["--profile", profile, "drive", "search", "--max", str(limit), "--", query])
 
 
 # =============================================================================

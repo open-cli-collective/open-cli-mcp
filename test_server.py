@@ -86,7 +86,7 @@ class TestConvenienceWrappers:
 
         slack_search_messages("multi word query", profile="work", count=5)
         assert _get_cmd(mock_run) == [
-            "slck", "--profile", "work", "search", "messages", "multi word query", "--count", "5",
+            "slck", "--profile", "work", "search", "messages", "--count", "5", "--", "multi word query",
         ]
 
     @patch("server.run_cli", return_value=MOCK_RESULT)
@@ -102,7 +102,7 @@ class TestConvenienceWrappers:
 
         gmail_search("from:someone@example.com subject:hello", profile="work", limit=7)
         assert _get_cmd(mock_run) == [
-            "gro", "--profile", "work", "mail", "search", "from:someone@example.com subject:hello", "--max", "7",
+            "gro", "--profile", "work", "mail", "search", "--max", "7", "--", "from:someone@example.com subject:hello",
         ]
 
     @patch("server.run_cli", return_value=MOCK_RESULT)
@@ -118,7 +118,7 @@ class TestConvenienceWrappers:
 
         drive_search("quarterly report 2026", profile="work", limit=2)
         assert _get_cmd(mock_run) == [
-            "gro", "--profile", "work", "drive", "search", "quarterly report 2026", "--max", "2",
+            "gro", "--profile", "work", "drive", "search", "--max", "2", "--", "quarterly report 2026",
         ]
 
     @patch("server.run_cli", return_value=MOCK_RESULT)
@@ -145,6 +145,27 @@ class TestProfileRequired:
             with pytest.raises(ToolError, match="profile"):
                 asyncio.run(mcp.call_tool(tool, args))
         mock_run.assert_not_called()
+
+    def test_every_tool_requires_a_profile_or_is_exempt(self):
+        """A new slck or gro wrapper fails here until it requires a profile."""
+        from server import mcp
+
+        exempt = {
+            "cli_help", "jira_cli", "slack_cli", "confluence_cli", "newrelic_cli", "google_cli", "granola",
+            "jira_get_issue", "confluence_search",
+            "list_tools_status", "check_for_updates", "update_tools", "install_missing_tools",
+        }
+        for tool in asyncio.run(mcp.list_tools()):
+            if tool.name not in exempt:
+                assert "profile" in tool.inputSchema.get("required", []), tool.name
+
+    @patch("server.run_cli", return_value=MOCK_RESULT)
+    def test_query_cannot_replace_the_profile(self, mock_run):
+        from server import drive_search, gmail_search, slack_search_messages
+
+        for search in (drive_search, gmail_search, slack_search_messages):
+            search("--profile=other", profile="work")
+            assert _get_cmd(mock_run)[-2:] == ["--", "--profile=other"], search.__name__
 
 
 class TestGranolaPassthrough:
